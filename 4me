@@ -22,6 +22,13 @@ storage:
 butane 99-worker-chrony.bu -o 99-worker-chrony.yaml
 oc apply -f ./99-worker-chrony.yaml
 
+=====RHCOS ISO img======
+oc extract -n openshift-machine-api secret/worker-user-data --keys=userData --to=- > worker.ign
+oc extract -n openshift-machine-api secret/worker-user-data-managed --keys=userData --to=- > worker.ign
+curl -k http://<HTTP_server>/worker.ign
+RHCOS_VHD_ORIGIN_URL=$(oc -n openshift-machine-config-operator get configmap/coreos-bootimages -o jsonpath='{.data.stream}' | jq -r '.architectures.<architecture>.artifacts.metal.formats.iso.disk.location')
+sudo coreos-installer install --ignition-url=http://<HTTP_server>/<node_type>.ign <device> --ignition-hash=sha512-<digest>
+
 ======Baremetal UPI img=====
 openshift-install coreos print-stream-json | grep 'raw.gz'
 wget -c https://rhcos.mirror.openshift.com/art/storage/prod/streams/4.17-9.4/builds/417.94.202410090854-0/x86_64/rhcos-417.94.202410090854-0-metal.x86_64.raw.gz
